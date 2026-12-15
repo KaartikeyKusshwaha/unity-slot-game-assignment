@@ -14,6 +14,7 @@ namespace SlotGame
         private readonly int[] bets;
         private readonly int[] payouts;
         private readonly Wallet wallet;
+        public bool ChallengeComplete => Data.challengeMode && Data.challengeSpins == 5 && !Data.pendingRound;
 
         public RoundSession(IGameSaveStore store, IRandomSource random, int[] bets, int[] payouts)
         {
@@ -39,7 +40,7 @@ namespace SlotGame
 
         public bool TryBegin()
         {
-            if (Data.pendingRound || Data.credits < bets[Data.betIndex])
+            if (ChallengeComplete || Data.pendingRound || Data.credits < bets[Data.betIndex])
                 return false;
 
             // Save the selected outcome with the deducted stake before the controller starts animation.
@@ -53,6 +54,8 @@ namespace SlotGame
             Data.pendingPayout = PayoutEvaluator.Evaluate(result, stake, payouts);
             Data.lastWin = 0;
             Data.pendingRound = true;
+            if (Data.challengeMode)
+                Data.challengeSpins++;
             Save();
             return true;
         }
@@ -65,6 +68,11 @@ namespace SlotGame
             wallet.Award(reward);
             Data.credits = wallet.Credits;
             Data.lastWin = reward;
+            if (Data.challengeMode)
+            {
+                Data.challengeWins++;
+                Data.challengeBiggestWin = Math.Max(Data.challengeBiggestWin, reward);
+            }
             ClearRound();
             // Award and clear the pending round in the same save before coin animation can start.
             Save();
@@ -89,7 +97,7 @@ namespace SlotGame
 
         public void ChangeBet(int direction = 1)
         {
-            if (Data.pendingRound)
+            if (Data.pendingRound || Data.challengeMode)
                 return;
             Data.betIndex = (Data.betIndex + direction + bets.Length) % bets.Length;
             Save();

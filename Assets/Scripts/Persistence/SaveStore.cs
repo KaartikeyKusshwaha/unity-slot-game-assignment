@@ -7,6 +7,10 @@ namespace SlotGame
     public class SaveData
     {
         public int version = 2;
+        public bool challengeMode;
+        public int challengeSpins;
+        public int challengeWins;
+        public int challengeBiggestWin;
         public int credits = 1000;
         public int betIndex;
         public bool muted;
@@ -29,16 +33,28 @@ namespace SlotGame
     {
         public const string Key = "slot.assignment.save.v1";
 
+        public const string ChallengeKey = "slot.railway.challenge.v1";
+        private readonly string storageKey;
+        private readonly bool challenge;
+
+        public SaveStore(string storageKey = Key, bool challenge = false)
+        {
+            this.storageKey = storageKey;
+            this.challenge = challenge;
+        }
+
+        private SaveData Fresh() => new SaveData { credits = challenge ? 500 : 1000, challengeMode = challenge };
+
         public SaveData Load()
         {
             try
             {
-                string raw = PlayerPrefs.GetString(Key, "");
+                string raw = PlayerPrefs.GetString(storageKey, "");
                 if (string.IsNullOrEmpty(raw))
-                    return new SaveData();
+                    return Fresh();
                 var data = JsonUtility.FromJson<SaveData>(raw);
                 if (data == null || data.credits < 0 || data.betIndex < 0 || data.betIndex > 2)
-                    return new SaveData();
+                    return Fresh();
                 if (data.version == 1)
                 {
                     // Version 1 had no safe pending-round record, so keep settings and balance only.
@@ -48,7 +64,12 @@ namespace SlotGame
                     Save(data);
                 }
                 if (data.version != 2)
-                    return new SaveData();
+                    return Fresh();
+                if (challenge && (!data.challengeMode || data.betIndex != 0 || data.challengeSpins < 0 || data.challengeSpins > 5
+                    || data.challengeWins < 0 || data.challengeWins > data.challengeSpins || data.challengeBiggestWin < 0
+                    || (data.pendingRound && (data.challengeSpins == 0 || data.roundStake != 25))))
+                    return Fresh();
+                data.challengeMode = challenge;
                 data.volume = float.IsNaN(data.volume) ? 1 : Mathf.Clamp01(data.volume);
                 if (data.pendingRound && !ValidRound(data))
                 {
@@ -61,7 +82,7 @@ namespace SlotGame
             }
             catch (Exception)
             {
-                return new SaveData();
+                return Fresh();
             }
         }
 
@@ -79,7 +100,7 @@ namespace SlotGame
         public void Save(SaveData data)
         {
             // One JSON record holds both the wallet and pending round, never separate keys.
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(data));
+            PlayerPrefs.SetString(storageKey, JsonUtility.ToJson(data));
             // Flush immediately so a reload cannot refund a stake or award a collected win twice.
             PlayerPrefs.Save();
         }

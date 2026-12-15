@@ -65,6 +65,30 @@ public static class LogicVerification
         foreach (int bet in bets)
             foreach (int symbol in new[] { 0, 1, 2, 3 })
                 Require(PayoutEvaluator.Evaluate(new[] { symbol, symbol, symbol }, bet, payouts) == bet * payouts[symbol], "Stake multiplier");
+        // The fifth spin is a win: completion must wait for collection and survive a reload.
+        var challengeStore = new MemoryStore();
+        challengeStore.Save(new SaveData { credits = 500, challengeMode = true });
+        for (int spin = 0; spin < 5; spin++)
+        {
+            int[] outcome = spin == 4 ? new[] { 3, 3, 3 } : new[] { 0, 1, 2 };
+            var challenge = new RoundSession(challengeStore, new SequenceRandom(outcome), new[] { 25 }, payouts);
+            challenge.ChangeBet();
+            Require(challenge.Data.betIndex == 0, "Challenge stake stays fixed");
+            Require(challenge.TryBegin() && !challenge.TryBegin(), "Challenge duplicate input lock");
+            Require(challenge.Data.challengeSpins == spin + 1 && challenge.Data.credits == 500 - (spin + 1) * 25, "Challenge stake and spin accounting");
+            var resumed = new RoundSession(challengeStore, new SequenceRandom(0), new[] { 25 }, payouts);
+            Require(!resumed.ChallengeComplete && resumed.Data.result[0] == outcome[0], "Pending challenge resumes same outcome");
+            if (spin == 4)
+            {
+                Require(resumed.Collect() == 625 && resumed.Collect() == 0, "Final challenge reward exactly once");
+                Require(resumed.ChallengeComplete && resumed.Data.credits == 1000, "Challenge completes after final collection");
+            }
+            else
+                resumed.FinishLoss();
+        }
+        var finished = new RoundSession(challengeStore, new SequenceRandom(0), new[] { 25 }, payouts);
+        Require(finished.ChallengeComplete && !finished.TryBegin(), "Sixth challenge spin blocked after reload");
+        Require(finished.Data.challengeBiggestWin == 625 && finished.Data.challengeWins == 1, "Challenge statistics survive reload");
         string backup = PlayerPrefs.GetString(SaveStore.Key, "");
         try
         {
@@ -75,6 +99,6 @@ public static class LogicVerification
             Require(new SaveStore().Load().credits == 1000, "Corrupt save fallback");
         }
         finally { if (backup == "") PlayerPrefs.DeleteKey(SaveStore.Key); else PlayerPrefs.SetString(SaveStore.Key, backup); PlayerPrefs.Save(); }
-        Debug.Log("LOGIC PASS: 64 outcomes, four wins, all stakes, duplicate locks, reload before reveal/collect/after collect, save migration and corrupt-save recovery.");
+        Debug.Log("LOGIC PASS: 64 outcomes, four wins, all stakes, duplicate locks, reload before reveal/collect/after collect, save migration, corrupt-save recovery, five-spin challenge, fixed stakes, final reward and challenge reload.");
     }
 }
