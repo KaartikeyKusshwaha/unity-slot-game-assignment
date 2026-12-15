@@ -18,6 +18,8 @@ public static class RuntimeVerification
     public static void Run()
     {
         SessionState.SetString("SlotVerification.Backup", PlayerPrefs.GetString(SaveStore.Key, ""));
+        SessionState.SetString("SlotVerification.ChallengeBackup", PlayerPrefs.GetString(SaveStore.ChallengeKey, ""));
+        PlayerPrefs.DeleteKey(SaveStore.ChallengeKey);
         PlayerPrefs.DeleteKey(SaveStore.Key);
         SessionState.SetBool(Running, true);
         EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
@@ -28,6 +30,7 @@ public static class RuntimeVerification
     {
         var session = new RoundSession(new SaveStore(), new LogicVerification.SequenceRandom(symbols), game.config.bets, game.config.payouts);
         typeof(SlotController).GetField("session", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(game, session);
+        typeof(SlotController).GetField("normalSession", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(game, session);
     }
     static void Tick()
     {
@@ -36,7 +39,7 @@ public static class RuntimeVerification
         try
         {
             if (deadline == 0)
-                deadline = EditorApplication.timeSinceStartup + 75;
+                deadline = EditorApplication.timeSinceStartup + 150;
             if (EditorApplication.timeSinceStartup > deadline)
                 throw new Exception("Runtime verification timed out at stage " + stage);
             game = UnityEngine.Object.FindAnyObjectByType<SlotController>();
@@ -117,7 +120,71 @@ public static class RuntimeVerification
             }
             else if (stage == 8 && game.State == GameState.Menu)
             {
-                Finish(0, "RUNTIME PASS: menu/play, attached lever, input locks, zoom, exact reel landing, pending payout, collect once, return transform, loss auto-return, reduced motion, saved volume/mute, reset/menu, three reveal accents, synchronized ticks, count-up SFX and motor cleanup.");
+                var challenge = new RoundSession(new SaveStore(SaveStore.ChallengeKey, true), new LogicVerification.SequenceRandom(0, 1, 2), new[] { 25 }, game.config.payouts);
+                typeof(SlotController).GetField("challengeSession", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(game, challenge);
+                game.PlayChallenge();
+                stage = 9;
+            }
+            else if (stage == 9 && game.State == GameState.Ready)
+            {
+                Assert(game.Session.Data.credits == 500 && game.Session.Data.challengeMode && game.bet.text == "BET  25", "Fresh challenge and fixed stake");
+                ProjectBuilder.Capture("journey-start");
+                game.Spin();
+                stage = 10;
+            }
+            else if (stage == 10 && game.State == GameState.Ready)
+            {
+                Assert(game.Session.Data.credits == 475 && game.Session.Data.challengeSpins == 1, "First challenge spin");
+                game.MainMenu();
+                Assert(game.challengeMenuLabel.text == "RESUME FIVE-SPIN JOURNEY", "Resume menu label");
+                game.PlayChallenge();
+                stage = 11;
+            }
+            else if (stage == 11 && game.State == GameState.Ready)
+            {
+                var lever = game.leverButton.GetComponent<LeverInput>();
+                var input = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+                input.pressPosition = new Vector2(200, 300);
+                input.position = new Vector2(200, 290);
+                lever.OnBeginDrag(input);
+                lever.OnDrag(input);
+                lever.OnEndDrag(input);
+                Assert(game.Session.Data.credits == 475, "Cancelled short drag does not charge");
+                input.position = new Vector2(200, 50);
+                lever.OnBeginDrag(input);
+                lever.OnDrag(input);
+                lever.OnEndDrag(input);
+                lever.OnEndDrag(input);
+                Assert(game.Session.Data.credits == 450 && game.Session.Data.challengeSpins == 2, "Full drag charges one spin");
+                stage = 12;
+            }
+            else if (stage >= 12 && stage < 15 && game.State == GameState.Ready)
+            {
+                game.Spin();
+                stage++;
+            }
+            else if (stage == 15 && game.State == GameState.ChallengeComplete)
+            {
+                Assert(game.Session.Data.credits == 375 && game.Session.Data.challengeSpins == 5, "Five-spin completion");
+                game.Spin();
+                Assert(game.Session.Data.credits == 375 && game.challengeResults.activeSelf, "Complete challenge blocks sixth spin");
+                stage = 16;
+            }
+            else if (stage == 16 && game.challengeResults.GetComponent<UnityEngine.CanvasGroup>().alpha >= .99f)
+            {
+                ProjectBuilder.Capture("journey-complete");
+                game.ReplayChallenge();
+                Assert(game.resetPanel.activeSelf, "Restart requires confirmation");
+                game.ConfirmReset();
+                stage = 17;
+            }
+            else if (stage == 17 && game.State == GameState.Ready && !game.resetPanel.activeSelf)
+            {
+                Assert(game.Session.Data.credits == 500 && game.Session.Data.challengeSpins == 0 && !game.Session.Data.pendingRound, "Confirmed restart resets challenge only");
+                game.MainMenu();
+                game.Play();
+                Assert(game.Session.Data.credits == 1000 && !game.Session.Data.challengeMode, "Normal wallet independent");
+                Finish(0, "RUNTIME PASS: challenge menu/resume, fixed stake, short drag cancellation, full drag once, five spins/results, confirmed restart and separate wallets; menu/play, attached lever, input locks, zoom, exact reel landing, pending payout, collect once, return transform, loss auto-return, reduced motion, saved volume/mute, reset/menu, three reveal accents, synchronized ticks, count-up SFX and motor cleanup.");
             }
         }
         catch (Exception error) { Finish(1, error.ToString()); }
@@ -131,6 +198,11 @@ public static class RuntimeVerification
             PlayerPrefs.DeleteKey(SaveStore.Key);
         else
             PlayerPrefs.SetString(SaveStore.Key, backup);
+        string challengeBackup = SessionState.GetString("SlotVerification.ChallengeBackup", "");
+        if (challengeBackup == "")
+            PlayerPrefs.DeleteKey(SaveStore.ChallengeKey);
+        else
+            PlayerPrefs.SetString(SaveStore.ChallengeKey, challengeBackup);
         PlayerPrefs.Save();
         SessionState.SetBool(Running, false);
         Debug.Log(report);

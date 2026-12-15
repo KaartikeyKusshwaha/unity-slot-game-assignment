@@ -1,34 +1,35 @@
 using System.IO;
 
-/// <summary>Applies the same portable browser presentation after every WebGL build.</summary>
 public static class WebBuildPresentation
 {
     public static void Apply()
     {
         const string root = "Build/WebGL/";
-        string path = root + "index.html";
-        string html = File.ReadAllText(path);
+        string html = File.ReadAllText(root + "index.html");
         html = html.Replace("// config.autoSyncPersistentDataPath = true;", "config.autoSyncPersistentDataPath = true;");
-        html = html.Replace("</head>", "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><link rel=\"stylesheet\" href=\"responsive.css\"></head>");
+        html = html.Replace("</head>", "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><meta name=\"description\" content=\"The Midnight Express - a vintage railway lounge slot game with a five-spin journey.\"><link rel=\"stylesheet\" href=\"responsive.css\"></head>");
+        html = html.Replace("var config = {", "var config = { devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),");
+        html = html.Replace("tabindex=\"-1\"", "tabindex=\"0\" aria-label=\"The Midnight Express slot game. Tap or drag the lever, or press Space to spin.\"");
         html = html.Replace("</body>", "<script src=\"responsive.js\"></script></body>");
-        File.WriteAllText(path, html);
+        File.WriteAllText(root + "index.html", html);
         File.WriteAllText(root + "responsive.css", @"
-body { background: #100c25; color: #f9dfab; overflow: hidden; }
-#unity-container { width: max-content; }
-#unity-footer { height: 38px; background: #100c25; }
-#unity-build-title { font-size: 14px; }
-#unity-fullscreen-container:fullscreen { width: 100vw !important; height: 100vh !important; }
+html, body { margin: 0; width: 100%; height: 100%; background: #13171a; overflow: hidden; }
+#unity-container, #unity-container.unity-desktop, #unity-container.unity-mobile { position: fixed; inset: 0; width: 100%; height: 100%; transform: none; }
+#unity-fullscreen-container { width: 100% !important; height: 100% !important; }
+#unity-canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+#unity-footer { display: none; }
+#unity-canvas:focus-visible { outline: 2px solid #d1a866; outline-offset: -2px; }
+#unity-loading-bar { max-width: 80vw; }
 ");
         File.WriteAllText(root + "responsive.js", @"
 (function () {
   function fitGame() {
-    if (document.fullscreenElement) return;
-    const width = Math.max(1, Math.min(1280, window.innerWidth, (window.innerHeight - 38) * 1.6));
-    const container = document.getElementById('unity-container');
-    const surface = document.getElementById('unity-fullscreen-container');
-    container.className = 'unity-desktop';
-    surface.style.width = width + 'px';
-    surface.style.height = width / 1.6 + 'px';
+    const canvas = document.getElementById('unity-canvas');
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    canvas.width = Math.round(window.innerWidth * ratio);
+    canvas.height = Math.round(window.innerHeight * ratio);
   }
   window.addEventListener('resize', fitGame);
   document.addEventListener('fullscreenchange', fitGame);

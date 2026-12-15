@@ -135,7 +135,7 @@ namespace SlotGame
             for (int i = 0; i < particles.Length; i++)
             {
                 particles[i].localScale = Vector3.one;
-                particles[i].GetComponent<Image>().color = i % 3 == 0 ? gold : (i % 3 == 1 ? new Color(1, .15f, .3f) : new Color(.2f, .85f, 1));
+                particles[i].GetComponent<Image>().color = i % 3 == 0 ? gold : (i % 3 == 1 ? new Color(.85f, .52f, .24f) : new Color(1, .93f, .71f));
             }
         }
     }

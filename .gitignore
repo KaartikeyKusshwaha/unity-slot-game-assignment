@@ -7,3 +7,5 @@ UserSettings/
 *.csproj
 *.sln
 Artifacts/
+*.slnx
+.vscode/

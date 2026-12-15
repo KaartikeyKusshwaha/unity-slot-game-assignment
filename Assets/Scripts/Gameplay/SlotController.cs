@@ -16,7 +16,8 @@ namespace SlotGame
         Result,
         AwaitingCollect,
         Collecting,
-        Returning
+        Returning,
+        ChallengeComplete
     }
 
     public class SlotController : MonoBehaviour
@@ -62,6 +63,16 @@ namespace SlotGame
         public GameState State { get; private set; } = GameState.Menu;
         public RoundSession Session => session;
         private RoundSession session;
+        private RoundSession normalSession;
+        private RoundSession challengeSession;
+        public GameObject challengeResults;
+        public Text challengeSummary;
+        public Text challengeProgress;
+        public Text challengeMenuLabel;
+        public Text resetDescription;
+        public Image[] winningSymbols;
+        private bool restartChallenge;
+        public bool CanPull => session != null && State == GameState.Ready && !ModalOpen && leverButton.interactable;
         private int stoppedReels;
         private readonly Dictionary<CanvasGroup, int> panelTransitions = new Dictionary<CanvasGroup, int>();
         private bool settingsUpdating;
@@ -69,11 +80,14 @@ namespace SlotGame
             helpPanel.activeSelf
             || resetPanel.activeSelf
             || settingsPanel.activeSelf
-            || exitPanel.activeSelf;
+            || exitPanel.activeSelf
+            || (challengeResults != null && challengeResults.activeSelf);
 
         private void Start()
         {
-            session = new RoundSession(new SaveStore(), new RandomSource(), config.bets, config.payouts);
+            normalSession = new RoundSession(new SaveStore(), new RandomSource(), config.bets, config.payouts);
+            challengeSession = new RoundSession(new SaveStore(SaveStore.ChallengeKey, true), new RandomSource(), new[] { 25 }, config.payouts);
+            session = normalSession;
             for (int index = 0; index < reels.Length; index++)
                 reels[index].Show(index, config.symbols);
             hud.SetActive(false);
@@ -95,6 +109,8 @@ namespace SlotGame
         {
             State = state;
             Refresh();
+            if (state == GameState.Ready || state == GameState.Menu)
+                GetComponent<RailwayLayout>()?.Apply();
         }
         private void Refresh()
         {
@@ -102,30 +118,67 @@ namespace SlotGame
                 return;
             var data = session.Data;
             credits.text = data.credits.ToString("N0");
-            bet.text = "BET  " + config.bets[data.betIndex];
+            bet.text = data.challengeMode ? "BET  25" : "BET  " + config.bets[data.betIndex];
             lastWin.text = data.lastWin.ToString("N0");
             muteLabel.text = data.muted ? "SOUND OFF" : "SOUND ON";
 
             // Keep input availability derived from the state and saved round, not individual click paths.
             bool ready = State == GameState.Ready && !data.pendingRound;
-            leverButton.interactable = ready && data.credits >= config.bets[data.betIndex];
-            betButton.interactable = ready;
+            leverButton.interactable = ready && !session.ChallengeComplete && data.credits >= (data.challengeMode ? 25 : config.bets[data.betIndex]);
+            betButton.interactable = ready && !data.challengeMode;
             resetButton.interactable = ready;
             helpButton.interactable = ready;
-            menuButton.interactable = ready;
-            previousBetButton.interactable = nextBetButton.interactable = ready;
+            menuButton.interactable = ready || State == GameState.ChallengeComplete;
+            previousBetButton.interactable = nextBetButton.interactable = ready && !data.challengeMode;
             collectButton.interactable = State == GameState.AwaitingCollect;
             motionButton.interactable = State == GameState.Menu || ready;
             foreach (var motion in FindObjectsByType<ButtonMotion>(FindObjectsInactive.Include))
                 motion.RefreshAppearance();
+            if (challengeProgress != null)
+                challengeProgress.text = data.challengeMode ? "FIVE-SPIN JOURNEY  /  " + data.challengeSpins + " OF 5" : "NORMAL PLAY  /  YOUR OWN PACE";
+            if (challengeMenuLabel != null)
+                challengeMenuLabel.text = challengeSession != null && (challengeSession.Data.challengeSpins > 0 || challengeSession.Data.pendingRound)
+                    ? (challengeSession.ChallengeComplete ? "VIEW JOURNEY RESULTS" : "RESUME FIVE-SPIN JOURNEY") : "FIVE-SPIN JOURNEY";
             if (ready)
-                status.text = leverButton.interactable ? "PULL THE LEVER  /  PRESS SPACE" : "Choose a smaller bet or reset your credits.";
+                status.text = leverButton.interactable ? "DRAG OR TAP THE LEVER  /  SPACE" : "Choose a smaller bet or reset your credits.";
+        }
+
+        private void SelectSession(RoundSession selected)
+        {
+            if (session != null)
+            {
+                normalSession.Data.muted = session.Data.muted;
+                normalSession.Data.volume = session.Data.volume;
+                normalSession.Data.reducedMotion = session.Data.reducedMotion;
+                normalSession.Save();
+            }
+            session = selected;
+            session.Data.muted = normalSession.Data.muted;
+            session.Data.volume = normalSession.Data.volume;
+            session.Data.reducedMotion = normalSession.Data.reducedMotion;
+            session.Save();
+            PersistSharedSettings();
+            ApplySettings();
+        }
+
+        public void PlayChallenge()
+        {
+            if (State != GameState.Menu || ModalOpen)
+                return;
+            SelectSession(challengeSession);
+            BeginEntry();
         }
 
         public void Play()
         {
             if (State != GameState.Menu || ModalOpen)
                 return;
+            SelectSession(normalSession);
+            BeginEntry();
+        }
+
+        private void BeginEntry()
+        {
             SetState(GameState.Entering);
             audioPlayer.Click();
             audioPlayer.Play(audioPlayer.entry, .7f);
@@ -143,6 +196,8 @@ namespace SlotGame
                     reels[i].Show(session.Data.result[i], config.symbols);
                 yield return ShowResult();
             }
+            else if (session.ChallengeComplete)
+                ShowChallengeResults();
             else
                 SetState(GameState.Ready);
         }
@@ -152,6 +207,8 @@ namespace SlotGame
             // TryBegin charges and saves the result once. Further input is rejected while this round is pending.
             if (State != GameState.Ready || ModalOpen || !session.TryBegin())
                 return;
+            foreach (var reel in reels)
+                reel.glow.color = Color.clear;
             SetState(GameState.Pulling);
             audioPlayer.Play(audioPlayer.lever, .8f);
             view.Pull(session.Data.reducedMotion);
@@ -178,6 +235,14 @@ namespace SlotGame
         }
         private IEnumerator AnimateReel(int index, int symbol)
         {
+            if (session.Data.reducedMotion)
+            {
+                yield return new WaitForSecondsRealtime(.2f + index * .15f);
+                reels[index].Show(symbol, config.symbols);
+                audioPlayer.Reveal(index);
+                stoppedReels++;
+                yield break;
+            }
             float duration = presentation.firstStopSeconds + index * presentation.stopGapSeconds;
             yield return reels[index].Spin(symbol, config.symbols, duration - .18f, () => audioPlayer.ReelTick(index));
             audioPlayer.Reveal(index);
@@ -194,7 +259,10 @@ namespace SlotGame
                 foreach (var reel in reels)
                     reel.glow.color = new Color(1, .75f, .2f, .25f);
                 audioPlayer.Play(audioPlayer.win, .8f);
-                rewardLabel.text = "Congratulations - you won";
+                rewardLabel.text = "THREE OF A KIND  /  TICKET VALID";
+                if (winningSymbols != null)
+                    for (int i = 0; i < winningSymbols.Length; i++)
+                        winningSymbols[i].sprite = config.symbols[session.Data.result[i]];
                 yield return effects.ShowReward(payout);
                 SetState(GameState.AwaitingCollect);
             }
@@ -229,7 +297,10 @@ namespace SlotGame
         {
             SetState(GameState.Returning);
             yield return view.SetClose(false, session.Data.reducedMotion);
-            SetState(GameState.Ready);
+            if (session.ChallengeComplete)
+                ShowChallengeResults();
+            else
+                SetState(GameState.Ready);
         }
 
         public void ChangeBet()
@@ -248,7 +319,7 @@ namespace SlotGame
         }
         public void ShowHelp()
         {
-            if (State == GameState.Ready)
+            if (State == GameState.Ready || State == GameState.Menu)
                 OpenPanel(helpPanel);
         }
         public void CloseHelp()
@@ -257,8 +328,28 @@ namespace SlotGame
         }
         public void AskReset()
         {
-            if (State == GameState.Ready)
-                OpenPanel(resetPanel);
+            if (State != GameState.Ready)
+                return;
+            restartChallenge = session.Data.challengeMode;
+            resetDescription.text = restartChallenge ? "Restart your journey with 500 credits and five spins?" : "Replace your balance with 1,000 credits?";
+            OpenPanel(resetPanel);
+        }
+
+        public void ReplayChallenge()
+        {
+            if (State != GameState.ChallengeComplete)
+                return;
+            restartChallenge = true;
+            resetDescription.text = "Start another five-spin journey with 500 credits?";
+            OpenPanel(resetPanel);
+        }
+
+        private void ShowChallengeResults()
+        {
+            SetState(GameState.ChallengeComplete);
+            challengeSummary.text = "500 STARTING CREDITS\n\n" + session.Data.credits.ToString("N0") + " FINAL CREDITS\n\n"
+                + "BIGGEST WIN  " + session.Data.challengeBiggestWin.ToString("N0") + "    /    WINNING SPINS  " + session.Data.challengeWins + " OF 5";
+            OpenPanel(challengeResults);
         }
         public void CancelReset()
         {
@@ -266,9 +357,18 @@ namespace SlotGame
         }
         public void ConfirmReset()
         {
-            if (State != GameState.Ready || session.Data.pendingRound)
+            if ((State != GameState.Ready && State != GameState.ChallengeComplete) || session.Data.pendingRound)
                 return;
-            session.Reset(config.startingCredits);
+            if (restartChallenge)
+            {
+                PlayerPrefs.DeleteKey(SaveStore.ChallengeKey);
+                challengeSession = new RoundSession(new SaveStore(SaveStore.ChallengeKey, true), new RandomSource(), new[] { 25 }, config.payouts);
+                SelectSession(challengeSession);
+                challengeResults.SetActive(false);
+                SetState(GameState.Ready);
+            }
+            else
+                session.Reset(config.startingCredits);
             ClosePanel(resetPanel);
             Refresh();
         }
@@ -285,6 +385,7 @@ namespace SlotGame
         {
             session.Data.muted = !session.Data.muted;
             session.Save();
+            PersistSharedSettings();
             ApplySettings();
             Refresh();
         }
@@ -294,6 +395,7 @@ namespace SlotGame
                 return;
             session.Data.volume = value;
             session.Save();
+            PersistSharedSettings();
             ApplySettings();
         }
         public void ToggleMotion()
@@ -302,8 +404,19 @@ namespace SlotGame
                 return;
             session.Data.reducedMotion = !session.Data.reducedMotion;
             session.Save();
+            PersistSharedSettings();
             ApplySettings();
         }
+        private void PersistSharedSettings()
+        {
+            if (normalSession == null || session == normalSession)
+                return;
+            normalSession.Data.muted = session.Data.muted;
+            normalSession.Data.volume = session.Data.volume;
+            normalSession.Data.reducedMotion = session.Data.reducedMotion;
+            normalSession.Save();
+        }
+
         private void ApplySettings()
         {
             settingsUpdating = true;
@@ -317,8 +430,9 @@ namespace SlotGame
         }
         public void MainMenu()
         {
-            if (State != GameState.Ready || session.Data.pendingRound)
+            if ((State != GameState.Ready && State != GameState.ChallengeComplete) || session.Data.pendingRound)
                 return;
+            challengeResults.SetActive(false);
             SetState(GameState.Menu);
             hud.SetActive(false);
             view.cabinet.gameObject.SetActive(false);
@@ -336,10 +450,13 @@ namespace SlotGame
 
         private void OpenPanel(GameObject panel)
         {
+            panel.transform.SetAsLastSibling();
             StartCoroutine(FadePanel(panel.GetComponent<CanvasGroup>(), true, .22f));
         }
         private void ClosePanel(GameObject panel)
         {
+            if (!panel.activeSelf)
+                return;
             StartCoroutine(FadePanel(panel.GetComponent<CanvasGroup>(), false, .18f));
         }
         private IEnumerator FadePanel(CanvasGroup panel, bool show, float seconds)

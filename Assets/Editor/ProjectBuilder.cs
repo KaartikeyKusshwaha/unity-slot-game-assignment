@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
-public static class ProjectBuilder
+public static partial class ProjectBuilder
 {
     static Font font;
     static Sprite rounded;
@@ -31,8 +31,19 @@ public static class ProjectBuilder
     }
     static Image Pic(string name, Transform p, float x, float y, float w, float h, Color color, Sprite sprite = null)
     {
-        var im = Rect(name, p, x, y, w, h).gameObject.AddComponent<Image>();
-        im.sprite = sprite;
+        var target = Rect(name, p, x, y, w, h);
+        Image im;
+        if (sprite == rounded || sprite == circle)
+        {
+            var shape = target.gameObject.AddComponent<SolidShape>();
+            shape.circular = sprite == circle;
+            im = shape;
+        }
+        else
+        {
+            im = target.gameObject.AddComponent<Image>();
+            im.sprite = sprite;
+        }
         im.color = color;
         im.raycastTarget = false;
         if (sprite == rounded)
@@ -425,8 +436,10 @@ public static class ProjectBuilder
         view.audioPlayer = audio;
         view.transitionFade = Pic("Transition fade", canvas.transform, 0, 0, 1280, 800, Color.clear);
         hud.gameObject.SetActive(false);
+        ApplyRailwayTheme(game, canvas, scenery, cabinet, hud, menu, view, card);
+        cabinet.gameObject.SetActive(false);
         PlayerSettings.companyName = "KaartikeyKusshwaha";
-        PlayerSettings.productName = "The Lucky Line";
+        PlayerSettings.productName = "The Midnight Express";
         PlayerSettings.defaultScreenWidth = 1280;
         PlayerSettings.defaultScreenHeight = 800;
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
@@ -449,7 +462,11 @@ public static class ProjectBuilder
         foreach (string name in supplied)
             if (!dependencies.Contains("Assets/UI/" + name + ".png"))
                 throw new Exception("Supplied asset missing from scene dependencies: " + name);
-        Debug.Log("ASSET USE PASS: all 16 supplied PNGs are real scene dependencies.");
+        foreach (string dependency in dependencies)
+            if (dependency.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                && !Array.Exists(supplied, name => dependency == "Assets/UI/" + name + ".png"))
+                throw new Exception("Railway scene uses an image outside the supplied archive: " + dependency);
+        Debug.Log("ASSET USE PASS: all 16 supplied PNGs are real scene dependencies; no supplementary image textures.");
     }
     public static void CreateAndVerify()
     {
@@ -485,6 +502,12 @@ public static class ProjectBuilder
         Canvas.ForceUpdateCanvases();
         var rt = new RenderTexture(1280, 800, 24);
         camera.targetTexture = rt;
+        var layout = UnityEngine.Object.FindAnyObjectByType<RailwayLayout>();
+        var scaler = layout.canvas.GetComponent<CanvasScaler>();
+        scaler.enabled = false;
+        layout.ApplyForSize(1280, 800);
+        layout.canvas.scaleFactor = 1;
+        Canvas.ForceUpdateCanvases();
         camera.Render();
         RenderTexture.active = rt;
         var image = new Texture2D(1280, 800, TextureFormat.RGB24, false);
@@ -494,6 +517,8 @@ public static class ProjectBuilder
         File.WriteAllBytes("Artifacts/" + name + ".png", image.EncodeToPNG());
         camera.targetTexture = null;
         RenderTexture.active = null;
+        scaler.enabled = true;
+        layout.Apply();
         UnityEngine.Object.DestroyImmediate(image);
         UnityEngine.Object.DestroyImmediate(rt);
     }
