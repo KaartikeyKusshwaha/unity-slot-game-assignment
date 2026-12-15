@@ -430,8 +430,6 @@ public static partial class ProjectBuilder
         game.view = view;
         view.cabinet = cabinet;
         view.lever = pivot;
-        view.pressedLeverTip = Pic("Supplied lowered lever cap", cabinet, 303, -152, 57, 38, Color.white, Crop("slot-machine3", new Rect(673, 0, 92, 60), "SuppliedLoweredLever"));
-        view.pressedLeverTip.gameObject.SetActive(false);
         view.config = presentation;
         view.audioPlayer = audio;
         view.transitionFade = Pic("Transition fade", canvas.transform, 0, 0, 1280, 800, Color.clear);
@@ -496,22 +494,22 @@ public static partial class ProjectBuilder
         EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
         Capture("first-screen");
     }
-    public static void Capture(string name)
+    public static void Capture(string name, int width = 1280, int height = 800)
     {
         var camera = UnityEngine.Object.FindAnyObjectByType<Camera>();
         Canvas.ForceUpdateCanvases();
-        var rt = new RenderTexture(1280, 800, 24);
+        var rt = new RenderTexture(width, height, 24);
         camera.targetTexture = rt;
         var layout = UnityEngine.Object.FindAnyObjectByType<RailwayLayout>();
         var scaler = layout.canvas.GetComponent<CanvasScaler>();
         scaler.enabled = false;
-        layout.ApplyForSize(1280, 800);
-        layout.canvas.scaleFactor = 1;
+        layout.ApplyForSize(width, height);
+        layout.canvas.scaleFactor = width / (width < height ? 800f : 1280f);
         Canvas.ForceUpdateCanvases();
         camera.Render();
         RenderTexture.active = rt;
-        var image = new Texture2D(1280, 800, TextureFormat.RGB24, false);
-        image.ReadPixels(new Rect(0, 0, 1280, 800), 0, 0);
+        var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+        image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
         image.Apply();
         Directory.CreateDirectory("Artifacts");
         File.WriteAllBytes("Artifacts/" + name + ".png", image.EncodeToPNG());

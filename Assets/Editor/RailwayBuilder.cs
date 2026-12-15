@@ -77,7 +77,14 @@ public static partial class ProjectBuilder
         cabinet.Find("PULL").GetComponent<Text>().fontSize = 18;
         var originalButton = game.leverButton;
         Object.DestroyImmediate(originalButton);
-        cabinet.Find("Lever pivot/Pull lever").GetComponent<Image>().raycastTarget = false;
+        Object.DestroyImmediate(cabinet.Find("Lever pivot/Pull lever").gameObject);
+        // Both pieces share the mounting pivot, so the knob cannot separate from the shaft.
+        Pic("Lever shaft", view.lever, 0, 55, 18, 110, Color.white,
+            Crop("slot-machine2", new Rect(705, 58, 28, 176), "RailwayLeverShaft")).preserveAspect = true;
+        view.leverTip = Pic("Lever knob", view.lever, 0, 139, 57, 58, Color.white,
+            Crop("slot-machine2", new Rect(673, 234, 92, 94), "RailwayLeverKnob"));
+        view.leverTip.preserveAspect = false;
+        view.loweredKnob = Crop("slot-machine3", new Rect(673, 0, 92, 60), "SuppliedLoweredLever");
         var hit = Pic("Lever touch area", cabinet, 325, -62, 142, 246, Color.clear);
         hit.raycastTarget = true;
         var pull = hit.gameObject.AddComponent<Button>();

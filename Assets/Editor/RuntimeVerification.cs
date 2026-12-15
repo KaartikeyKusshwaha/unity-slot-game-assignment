@@ -11,6 +11,7 @@ public static class RuntimeVerification
 {
     const string Running = "SlotVerification.Running";
     static int stage; static double deadline; static SlotController game;
+    static bool leverPoseCaptured;
     static RuntimeVerification()
     {
         EditorApplication.update += Tick;
@@ -45,10 +46,18 @@ public static class RuntimeVerification
             game = UnityEngine.Object.FindAnyObjectByType<SlotController>();
             if (game == null || game.Session == null)
                 return;
+            if (stage == 3 && game.State == GameState.ZoomingIn && !leverPoseCaptured
+                && Mathf.Abs(Mathf.DeltaAngle(0, game.view.lever.localEulerAngles.z)) >= 134)
+            {
+                Assert(game.view.leverTip.gameObject.activeInHierarchy, "The single knob remains visible during the pull");
+                ProjectBuilder.Capture("lever-pulled");
+                leverPoseCaptured = true;
+            }
             if (stage == 0)
             {
                 Assert(game.State == GameState.Menu, "Starts at menu");
                 ProjectBuilder.Capture("menu");
+                ProjectBuilder.Capture("menu-mobile", 390, 844);
                 Choose(3, 3, 3);
                 game.Play();
                 game.Play();
@@ -57,6 +66,7 @@ public static class RuntimeVerification
             else if (stage == 1 && game.State == GameState.Ready)
             {
                 ProjectBuilder.Capture("standing-view");
+                ProjectBuilder.Capture("standing-mobile", 390, 844);
                 game.leverButton.onClick.Invoke();
                 game.Spin();
                 game.ChangeBet();
@@ -66,6 +76,8 @@ public static class RuntimeVerification
             }
             else if (stage == 2 && game.State == GameState.ZoomingIn)
             {
+                Assert(game.view.leverTip.transform.parent == game.view.lever, "Knob stays attached to the rotating lever");
+                Assert(game.view.lever.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length == 2, "Single knob and shaft without a hinge overlay");
                 ProjectBuilder.Capture("lever-zoom");
                 stage = 3;
             }
@@ -76,6 +88,7 @@ public static class RuntimeVerification
             }
             else if (stage == 4 && game.State == GameState.AwaitingCollect)
             {
+                Assert(leverPoseCaptured, "A fully pulled single-handle pose was verified");
                 Assert(game.Session.Data.credits == 990 && game.Session.Data.pendingPayout == 250, "Pending reward remains uncredited");
                 foreach (var reel in game.reels)
                     Assert(reel.Current == 3, "Exact reel landing");

@@ -24,12 +24,17 @@ namespace SlotGame
 
         private static void Move(Transform parent, string name, float x, float y, float w = 0, float h = 0)
         {
-            var child = parent.Find(name) as RectTransform;
-            if (child == null)
+            // Label names can contain slashes, which Transform.Find would interpret as a path.
+            foreach (Transform target in parent)
+            {
+                if (target.name != name)
+                    continue;
+                var child = (RectTransform)target;
+                child.anchoredPosition = new Vector2(x, y);
+                if (w > 0 && h > 0)
+                    child.sizeDelta = new Vector2(w, h);
                 return;
-            child.anchoredPosition = new Vector2(x, y);
-            if (w > 0 && h > 0)
-                child.sizeDelta = new Vector2(w, h);
+            }
         }
 
         public void Apply() => ApplyForSize(Screen.width, Screen.height);

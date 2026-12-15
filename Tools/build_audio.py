@@ -40,10 +40,14 @@ def save(name, data, peak=.75):
 
 casino = lambda name: sample("casino-audio",name)
 ui = lambda name: sample("interface-sounds",name)
-jingle = lambda name: sample("music-jingles",name)
 
 save("click",ui("click_002"),.55)
-save("entry",jingle("jingles_PIZZI00"),.7)
+glass_chime = ui("glass_001")
+entry_layers = [
+    (0, pitch(glass_chime, .85), .55),
+    (.22, pitch(glass_chime, 1.12), .45),
+]
+save("entry", mix(.8, entry_layers), .6)
 save("lever",mix(.45,[(0,ui("switch_002"),.7),(.035,casino("chips-handle-3"),.7)]),.7)
 save("latch",casino("chips-stack-4"),.65)
 save("tick",casino("chip-lay-1")[:int(.055*RATE)],.55)
@@ -55,6 +59,12 @@ loop = mix(1,[(0,ui("scroll_001"),.5)]+[(i*.1,pitch(casino("chip-lay-2"),.7),.12
 edge=2205
 loop[:edge]=loop[:edge]*np.linspace(0,1,edge)+loop[-edge:]*np.linspace(1,0,edge)
 save("rumble",loop,.6)
-save("win",mix(1.7,[(0,jingle("jingles_PIZZI09"),.9),(.55,jingle("jingles_PIZZI10"),.9),(.8,casino("chips-collide-2"),.35)]),.8)
+win_layers = [
+    (0, pitch(glass_chime, .85), .55),
+    (.18, pitch(glass_chime, 1.06), .5),
+    (.36, pitch(glass_chime, 1.27), .6),
+    (.72, casino("chips-collide-2"), .25),
+]
+save("win", mix(1.8, win_layers), .75)
 save("collect",mix(.85,[(i*.09,pitch(casino("chips-collide-1" if i%2 else "chips-collide-2"),.94+i*.02),.7) for i in range(7)]+[(.65,ui("glass_001"),.3)]),.8)
 print("Built 11 mixed SFX cues from CC0 source recordings.")

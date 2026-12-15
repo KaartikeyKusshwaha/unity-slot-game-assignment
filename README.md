@@ -1,6 +1,6 @@
-# The Lucky Line
+# The Midnight Express
 
-A playable Unity slot-machine internship assignment with a classic red-and-gold 2.5D casino presentation. Built with **Unity 6000.6.7f1**. The complete editable project and WebGL build are included.
+A playable Unity slot-machine internship assignment set in a vintage railway lounge. The original red-and-gold cabinet and supplied symbol textures sit within a new ivory, burgundy, brass and charcoal presentation. Built with **Unity 6000.6.7f1**. The complete editable project and WebGL build are included.
 
 ![Standing in front of the cabinet](Docs/standing-view.png)
 
@@ -16,9 +16,11 @@ Open http://localhost:8080 in a desktop browser. Do not open index.html directly
 
 ## Controls and flow
 
-- **PLAY** enters the standing view. The attached red lever or **Space** starts a spin. There is no separate SPIN button.
-- The camera presentation zooms into the live reels. Symbols stop left to right, each with its own settling animation and musical pop.
-- Three identical central symbols show **BINGO** and a payout count-up. **COLLECT REWARD** transfers the win to the balance, animates coins, then returns to the cabinet.
+- **NORMAL PLAY** opens the cabinet with your saved normal balance. Tap the attached red lever, drag it down, or press **Space** to start one spin. A short or cancelled drag returns to rest.
+- **FIVE-SPIN JOURNEY** starts a separate challenge with **500 simulated credits**, a fixed **25-credit stake**, and exactly **five spins**. The menu offers Resume while it is unfinished and View Journey Results after completion.
+- A journey results ticket shows the final credits, biggest win and winning-spin count. **PLAY AGAIN** asks before restarting. Normal-play credits are separate.
+- The cabinet moves closer to show the live reels. Symbols stop left to right, each with its own settling animation and musical pop.
+- Three identical central symbols show a **WINNING TICKET**, the three matching symbols, and a payout count-up. **COLLECT REWARD** transfers the win to the balance, animates coins, then returns to the cabinet.
 - A non-matching result displays **NO MATCH** and returns automatically after a short pause.
 - The top bar contains a casino-chip credit icon, the current balance, selected bet, last win and **RESET**. Reset asks for confirmation and is unavailable during an unresolved round.
 - **PAYOUTS** explains the rules. **MENU** returns to the title between rounds.
@@ -63,7 +65,7 @@ Example PowerShell build command, replacing the project path as needed:
 
 ## Approach and code structure
 
-`RoundSession` owns accounting and pending-round persistence. `OutcomeGenerator` and `PayoutEvaluator` are independent of UI and accept a deterministic random source in tests. `SlotController` coordinates explicit menu/entry/pull/zoom/spin/result/collect/return states. `CabinetView`, `CasinoEffects`, `ButtonMotion` and `GameAudio` handle presentation separately.
+`RoundSession` owns accounting, pending-round persistence, and challenge spin statistics. Separate `SaveStore` keys hold normal and challenge sessions. `LeverInput` funnels drag gestures through the same spin entry point as tap and Space. `RailwayLayout` reflows the HUD and menu for portrait screens. `SolidShape` draws UI geometry without adding image textures. `RailwayBuilder` builds the ticket presentation, and `LoungeEnvironmentBuilder` builds the lit 3D walls, curtains, brass fittings, windows, seating and side-wall clock alongside the existing scene builder. `OutcomeGenerator` and `PayoutEvaluator` are independent of UI and accept a deterministic random source in tests. `SlotController` coordinates explicit menu/entry/pull/zoom/spin/result/collect/return states. `CabinetView`, `CasinoEffects`, `ButtonMotion` and `GameAudio` handle presentation separately.
 
 `GameConfig` contains symbols, stakes and multipliers. `Presentation` exposes timing for zoom, lever pull, staggered stops, count-up and collection. Transitions use shared cubic ease-in/out/in-out functions, with back-ease-out for the reward card. The actual cabinet, lever, reels and lights share a hierarchy, so zoom retains their physical connection.
 
@@ -75,19 +77,21 @@ See [maintaining the project](Docs/maintaining-project.md) for the main human-ed
 
 ## Saves and interrupted rounds
 
-One local JSON record contains the deducted balance, selected symbols, stake and pending reward. Reloading cannot reroll a saved round or charge it again. Press PLAY after a reload to resume its result screen. An uncollected winning payout remains pending until COLLECT.
+Each mode uses one local JSON record containing the deducted balance, selected symbols, stake and pending reward. Reloading cannot reroll a saved round or charge it again. Press PLAY after a reload to resume its result screen. An uncollected winning payout remains pending until COLLECT.
 
-Collection saves the increased balance and clears the pending round **before** the coin animation starts, so repeated input or a reload cannot award it twice. Existing version-1 saves migrate while preserving valid balance, bet and mute settings. Invalid saves fall back to defaults; malformed pending records are discarded while preserving a valid balance. Saves are local to the browser and origin; clearing site storage removes them.
+Collection saves the increased balance and clears the pending round **before** the coin animation starts, so repeated input or a reload cannot award it twice. Existing version-1 saves migrate while preserving valid balance, bet and mute settings. Invalid saves fall back to defaults; malformed pending records are discarded while preserving a valid balance. Challenge progress, chosen outcomes, counters and pending rewards resume after refresh. A challenge finishes after the fifth result and any reward collection. Returning to the menu preserves progress.
+
+Saves are local to the browser and origin; clearing site storage removes them.
 
 ## Presentation extras
 
-Centered cabinet and attached animated lever; eased menu/button/zoom transitions; subtle parallax; animated marquee bulbs; sequential symbol pops and highlights; side colour sweeps; red BINGO card; confetti; payout count-up; explicit collect-and-coin animation; confirmed reset; volume/mute and reduced motion. Reduced motion uses short fades instead of zoom/bounce and disables confetti. Effects cannot change outcomes or payouts.
+Centered cabinet and attached animated lever; eased menu/button/zoom transitions; subtle parallax; animated marquee bulbs; sequential symbol pops and highlights; side colour sweeps; paper winning ticket; confetti; payout count-up; explicit collect-and-coin animation; confirmed reset; volume/mute and reduced motion. Reduced motion uses short fades instead of zoom/bounce and disables confetti. Effects cannot change outcomes or payouts.
 
 ## Assets and attribution
 
 Machine artwork, symbol textures, background and source controls are from the supplied **Slot Machine** assignment archive: https://drive.google.com/file/d/1LA8Ma42PWi1sz8xlvIsbpHQfNSLwSamF/view . The archive includes artwork and a reference GIF, but no separate design document. The three-reel rules, bets, starting credits and payout values are explicit project assumptions.
 
-Every one of the 16 supplied PNGs is referenced by the scene, including the original glossy button panel, popup frame, arrow/close interaction states, YES/NO sheet, reel backing and lever parts. The 85-frame GIF is used as a motion reference. See [provided asset map](Docs/provided-asset-use.md). All 17 original files remain byte-for-byte unchanged. The supplementary casino-token HUD icon was generated with the built-in ImageGen tool using the user-provided coin-stack image as a style reference; see [asset prompt](Docs/casino-coins-prompt.md). The cabinet, lever, menu hero and sprite-sheet controls reference cropped regions of the supplied artwork. The casino-room illustration is an additional background behind those original assets; see [background generation prompt](Docs/casino-room-prompt.md). Coin rattles, mechanical cues and musical stingers are mixed from Kenney Casino Audio, Interface Sounds and Music Jingles (CC0). Source licenses and selected originals are included under `Assets/Sounds/Kenney`; `Tools/build_audio.py` rebuilds the WAVs. See [sound-design references and implementation](Docs/audio-design.md). No speech, paid assets or paid plugins are used. Source artwork remains subject to its original owner's terms; no new ownership claim is made.
+Every one of the 16 supplied PNGs is referenced by the scene, including the original glossy button panel, popup frame, arrow/close interaction states, YES/NO sheet, reel backing and lever parts. The 85-frame GIF is used as a motion reference. See [provided asset map](Docs/provided-asset-use.md). All 17 original files remain byte-for-byte unchanged. The railway version uses the original source textures, solid-colour UI geometry, and a modelled 3D lounge with materials, lighting and shadows. The clock sits on the side wall, clear of the HUD. The previous supplementary CasinoRoom.png and CasinoCoins.png remain in source history but are absent from the rebuilt scene dependencies. Display typography uses Baskervville under the bundled SIL Open Font License in Assets/UI/LoungeDisplay-License.txt. Coin rattles, mechanical cues and musical stingers are mixed from Kenney Casino Audio, Interface Sounds and Music Jingles (CC0). Source licenses and selected originals are included under `Assets/Sounds/Kenney`; `Tools/build_audio.py` rebuilds the WAVs. See [sound-design references and implementation](Docs/audio-design.md). No speech, paid assets or paid plugins are used. Source artwork remains subject to its original owner's terms; no new ownership claim is made.
 
 ## Validation
 

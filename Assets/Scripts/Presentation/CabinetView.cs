@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 namespace SlotGame
 {
@@ -17,7 +18,9 @@ namespace SlotGame
 
         [Header("Lever")]
         public RectTransform lever;
-        public Image pressedLeverTip;
+        [FormerlySerializedAs("pressedLeverTip")]
+        public Image leverTip;
+        public Sprite loweredKnob;
         public PresentationConfig config;
         public GameAudio audioPlayer;
 
@@ -62,6 +65,7 @@ namespace SlotGame
         }
         private IEnumerator PullRoutine(bool reduced)
         {
+            Sprite normalKnob = leverTip != null ? leverTip.sprite : null;
             if (reduced)
             {
                 audioPlayer.Play(audioPlayer.latch, .5f);
@@ -69,10 +73,20 @@ namespace SlotGame
             }
             yield return RotateLever(LeverPullAngle, config.pullSeconds, true);
             audioPlayer.Play(audioPlayer.latch, .6f);
-            pressedLeverTip.gameObject.SetActive(true);
+            // Highlight the single attached knob; no second sprite appears at the hinge.
+            if (leverTip != null)
+            {
+                if (loweredKnob != null)
+                    leverTip.sprite = loweredKnob;
+                leverTip.color = new Color(1, .85f, .72f);
+            }
             yield return new WaitForSecondsRealtime(LeverHoldSeconds);
             yield return RotateLever(0, config.leverReturnSeconds, false);
-            pressedLeverTip.gameObject.SetActive(false);
+            if (leverTip != null)
+            {
+                leverTip.sprite = normalKnob;
+                leverTip.color = Color.white;
+            }
         }
         private IEnumerator Punch()
         {
