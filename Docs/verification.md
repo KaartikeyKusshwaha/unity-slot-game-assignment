@@ -1,11 +1,17 @@
 # Submission verification
 
-Verified on 30 October 2026 using Unity 6000.6.7f1 and Microsoft Edge on Windows.
+Verified on 16 December 2026 using Unity 6000.6.7f1 and Microsoft Edge on Windows.
 
-- `ProjectBuilder.VerifyLogic` checks all 64 exact outcomes: exactly four win and each uses its configured payout. It also checks stakes, duplicate input, interrupted rounds, save migration, corrupt-save recovery and insufficient credits.
-- `RuntimeVerification.Run` passed in Play Mode. It covers menu/play, guarded lever input, locked controls, zoom, exact reel landing, pending payout, single collection, automatic loss return, reduced motion, saved volume/mute, reset/menu, three reveal accents, travel-synchronised reel ticks, payout count-up ticks and motor cleanup.
-- Edge loaded the WebGL build over HTTP. The current smoke test entered the cabinet, accepted a 25-credit lever pull, showed the zoomed reel presentation, resolved a non-match and returned to the standing view with the balance at 825.
-- The project verifies that all 16 supplied PNGs are direct dependencies of the main scene and that all 17 original provided files remain byte-for-byte unchanged.
-- A fresh local Git clone has previously imported the Unity project and run the 64-outcome verification without using the original project cache. The largest WebGL file is below GitHub's normal 100 MB limit.
+- `ProjectBuilder.VerifyLogic` passed all 64 exact outcomes: exactly four win, with their configured payouts. It also checks stakes, duplicate input, interrupted rounds, save migration, corrupt-save recovery and insufficient credits.
+- `RuntimeVerification.Run` passed in Play Mode: menu/play, guarded lever input, locked controls, zoom, exact reel landing, pending payout, single collection, automatic loss return, reduced motion, saved volume/mute, reset/menu, reveal accents, reel ticks, payout count-up and motor cleanup. Lever checks confirm one attached knob and a continuous release pose after dragging.
+- Challenge checks passed: separate 500-credit wallet, fixed 25-credit stake, five spins, cancelled short drags, one charge per accepted drag, saved progress, final-spin rewards, results, blocked sixth spin and confirmed restart.
+- The final purple/pink/red WebGL export completed successfully with exit code 0. A separate C# compilation completed with zero warnings and zero errors.
+- Edge loaded that final build over local HTTP. A short drag left normal credits at 1,200; a full drag deducted exactly 10 and returned to the cabinet at 1,190 after a non-match.
+- In Edge, a fresh challenge started at 500. Space completed the first spin at 475. Refreshing offered Resume and restored 475 credits and 1 of 5. Four further lever taps completed the journey at 375 after five non-winning spins. The results ticket reported those values, and another Space press did not start a sixth spin. Returning to Normal Play retained its separate 1,190 credits.
+- Edge layouts were inspected at the default desktop size, 1024x768 and 390x844. Portrait lever taps worked, menu and results remained usable, and the reduced-motion toggle changed state. These are browser viewport checks, not physical-phone certification. Temporary viewport overrides were reset afterward.
+- The final Edge session reported no warning or error console entries.
+- All 16 supplied PNGs are scene dependencies, with no supplementary image textures. SHA256 comparison against the supplied archive confirmed that all 17 original files remain byte-for-byte unchanged.
 
-The bundled effects are validated as runtime events; speaker loudness and subjective mixing still depend on the browser and local device. Reel motion uses coroutines in `ReelView` rather than AnimationClip assets. The `Animations` directory is retained for the assignment's required project organization.
+The bundled effects are validated as runtime events; speaker loudness and subjective mixing still depend on the browser and local device. Reel motion uses coroutines in `ReelView` rather than AnimationClip assets. Saves are local to the browser and origin.
+
+Unity's batch editor logged an internal SearchDatabase indexing exception during scene verification; gameplay verification and the WebGL build still completed successfully. No corresponding game exception was observed in the final Edge run.

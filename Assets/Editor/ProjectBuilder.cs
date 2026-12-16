@@ -15,9 +15,9 @@ public static partial class ProjectBuilder
     static Sprite circle;
     static PresentationConfig presentation;
     static GameAudio audio;
-    static Color gold = new Color(1, .79f, .35f);
-    static Color burgundy = new Color(.3f, .025f, .065f);
-    static Color ink = new Color(.055f, .02f, .045f);
+    static Color gold = new Color(1, .73f, .86f);
+    static Color burgundy = new Color(.29f, .055f, .22f);
+    static Color ink = new Color(.065f, .025f, .12f);
 
     #region Scene element helpers
 

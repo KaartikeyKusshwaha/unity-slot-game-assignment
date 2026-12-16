@@ -6,10 +6,10 @@ using SlotGame;
 
 public static partial class ProjectBuilder
 {
-    static readonly Color paper = new Color(.97f, .94f, .86f);
-    static readonly Color brass = new Color(.82f, .66f, .40f);
-    static readonly Color wine = new Color(.31f, .075f, .10f);
-    static readonly Color coal = new Color(.075f, .09f, .10f);
+    static readonly Color paper = new Color(.985f, .925f, .97f);
+    static readonly Color brass = new Color(.91f, .58f, .74f);
+    static readonly Color wine = new Color(.30f, .055f, .25f);
+    static readonly Color coal = new Color(.065f, .025f, .12f);
 
     static void Place(RectTransform rect, float x, float y, float width, float height)
     {
@@ -30,7 +30,7 @@ public static partial class ProjectBuilder
     static Button TicketButton(string text, Transform parent, float x, float y, float w, float h,
         UnityEngine.Events.UnityAction action, bool primary = false)
     {
-        var image = Pic(text, parent, x, y, w, h, primary ? brass : new Color(.16f, .17f, .17f), rounded);
+        var image = Pic(text, parent, x, y, w, h, primary ? brass : new Color(.18f, .075f, .25f), rounded);
         image.raycastTarget = true;
         var button = image.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
@@ -63,7 +63,7 @@ public static partial class ProjectBuilder
         // Retain the supplied atmosphere texture; build the room from lit geometry.
         Object.DestroyImmediate(scenery.Find("Illustrated casino room").gameObject);
         var atmosphere = scenery.Find("Supplied atmosphere gradient").GetComponent<Image>();
-        atmosphere.color = new Color(.8f, .68f, .5f, .055f);
+        atmosphere.color = new Color(.60f, .25f, .85f, .055f);
         canvas.transform.Find("Floor").gameObject.SetActive(false);
         canvas.planeDistance = 1;
         BuildLounge3D(canvas.worldCamera);
@@ -94,15 +94,18 @@ public static partial class ProjectBuilder
         game.leverButton = pull;
         hit.gameObject.AddComponent<LeverInput>().game = game;
         Object.DestroyImmediate(hud.Find("Casino coin stack").gameObject);
-        hud.Find("HUD background").GetComponent<Image>().color = new Color(.075f, .09f, .10f, .98f);
+        hud.Find("HUD background").GetComponent<Image>().color = new Color(.065f, .025f, .12f, .98f);
+        var contactShadow = canvas.transform.Find("Shadow");
+        contactShadow.SetParent(hud, false);
+        contactShadow.SetAsFirstSibling();
         canvas.transform.Find("SOUND ON").SetParent(hud, false);
         canvas.transform.Find("AUDIO").SetParent(hud, false);
         // Rebuild the title as a quiet ticket counter beside the original cabinet art.
         while (menu.transform.childCount > 0)
             Object.DestroyImmediate(menu.transform.GetChild(0).gameObject);
-        menu.GetComponent<Image>().color = new Color(.035f, .05f, .055f, .65f);
+        menu.GetComponent<Image>().color = new Color(.045f, .02f, .085f, .65f);
         var menuContent = Rect("Ticket counter", menu.transform, -295, 0, 600, 680);
-        Pic("Counter glass", menuContent, 0, 0, 590, 650, new Color(.035f, .045f, .05f, .62f), rounded);
+        Pic("Counter glass", menuContent, 0, 0, 590, 650, new Color(.045f, .02f, .085f, .70f), rounded);
         Pic("Counter brass rule", menuContent, 0, 325, 530, 2, brass);
         Label("THE RAILWAY LOUNGE", menuContent, 0, 268, 560, 32, 20, brass);
         Display("The Midnight\nExpress", menuContent, 0, 156, 570, 190, 69);
@@ -119,11 +122,10 @@ public static partial class ProjectBuilder
         Pic("Original cabinet", hero, 0, 15, 470, 535, Color.white, Crop("slot-machine1", new Rect(137, 0, 615, 624), "SuppliedMenuCabinet")).preserveAspect = true;
         for (int i = 0; i < 3; i++)
             Pic("Menu symbol", hero, -124 + i * 98, -14, 65, 80, Color.white, game.config.symbols[i]).preserveAspect = true;
-        Label("DEPARTURE  00:00  /  PLATFORM 03", hero, 0, -300, 510, 32, 15, brass);
         // A paper reward ticket presents both the symbols and the amount actually awarded.
         foreach (Transform child in rewardCard)
             if (child.name == "Supplied popup frame")
-                child.GetComponent<Image>().color = new Color(.8f, .7f, .6f, .20f);
+                child.GetComponent<Image>().color = new Color(.78f, .62f, .85f, .17f);
         var paperBacking = Pic("Reward ticket", rewardCard, 0, 0, 690, 450, paper, rounded);
         paperBacking.transform.SetAsFirstSibling();
         foreach (Text text in rewardCard.GetComponentsInChildren<Text>())
@@ -160,7 +162,7 @@ public static partial class ProjectBuilder
         game.bet.fontSize = 24;
         game.helpButton.GetComponentInChildren<Text>().fontSize = 24;
         game.menuButton.GetComponentInChildren<Text>().fontSize = 24;
-        Pic("Journey progress strip", hud, 0, 260, 780, 38, new Color(.075f, .09f, .10f, .98f), rounded);
+        Pic("Journey progress strip", hud, 0, 260, 780, 38, new Color(.065f, .025f, .12f, .98f), rounded);
         game.challengeProgress = Label("NORMAL PLAY", hud, 0, 260, 740, 32, 21, brass);
         var layout = game.gameObject.AddComponent<RailwayLayout>();
         layout.canvas = canvas;

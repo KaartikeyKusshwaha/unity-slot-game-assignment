@@ -39,9 +39,10 @@ namespace SlotGame
             dragging = false;
             if (game.State != GameState.Ready)
                 return;
-            game.view.lever.localRotation = Quaternion.identity;
             if (distance >= 55 && game.CanPull)
                 game.Spin();
+            else
+                game.view.lever.localRotation = Quaternion.identity;
         }
 
         private void OnDisable()

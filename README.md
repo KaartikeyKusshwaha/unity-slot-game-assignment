@@ -1,6 +1,6 @@
 # The Midnight Express
 
-A playable Unity slot-machine internship assignment set in a vintage railway lounge. The original red-and-gold cabinet and supplied symbol textures sit within a new ivory, burgundy, brass and charcoal presentation. Built with **Unity 6000.6.7f1**. The complete editable project and WebGL build are included.
+A playable Unity slot-machine internship assignment set in a vintage railway lounge. The original illustrated cabinet and supplied symbol textures sit within a new deep purple, dusty pink and wine-red presentation. Built with **Unity 6000.6.7f1**. The complete editable project and WebGL build are included.
 
 ![Standing in front of the cabinet](Docs/standing-view.png)
 
@@ -25,7 +25,6 @@ Open http://localhost:8080 in a desktop browser. Do not open index.html directly
 - The top bar contains a casino-chip credit icon, the current balance, selected bet, last win and **RESET**. Reset asks for confirmation and is unavailable during an unresolved round.
 - **PAYOUTS** explains the rules. **MENU** returns to the title between rounds.
 - **AUDIO/SETTINGS** offers master volume and reduced motion. **SOUND ON/OFF** mutes every effect. There are no spoken voice cues.
-- **EXIT** in WebGL shows a finished-session panel with a return-to-menu option; it does not close the browser.
 
 ![Title screen](Docs/menu.png)
 
@@ -77,13 +76,17 @@ See [maintaining the project](Docs/maintaining-project.md) for the main human-ed
 
 ## Saves and interrupted rounds
 
-Each mode uses one local JSON record containing the deducted balance, selected symbols, stake and pending reward. Reloading cannot reroll a saved round or charge it again. Press PLAY after a reload to resume its result screen. An uncollected winning payout remains pending until COLLECT.
+Each mode uses one local JSON record containing the deducted balance, selected symbols, stake and pending reward. Reloading cannot reroll a saved round or charge it again. Choose Normal Play or Resume Five-Spin Journey after a reload to resume its result screen. An uncollected winning payout remains pending until COLLECT.
 
 Collection saves the increased balance and clears the pending round **before** the coin animation starts, so repeated input or a reload cannot award it twice. Existing version-1 saves migrate while preserving valid balance, bet and mute settings. Invalid saves fall back to defaults; malformed pending records are discarded while preserving a valid balance. Challenge progress, chosen outcomes, counters and pending rewards resume after refresh. A challenge finishes after the fifth result and any reward collection. Returning to the menu preserves progress.
 
 Saves are local to the browser and origin; clearing site storage removes them.
 
 ## Presentation extras
+
+Pink accent strips, violet window highlights and rose lighting over the wine-red seats complement the original purple cabinet. Desktop and portrait layouts share the same game and saves.
+
+![Five-spin journey results](Docs/journey-complete.png)
 
 Centered cabinet and attached animated lever; eased menu/button/zoom transitions; subtle parallax; animated marquee bulbs; sequential symbol pops and highlights; side colour sweeps; paper winning ticket; confetti; payout count-up; explicit collect-and-coin animation; confirmed reset; volume/mute and reduced motion. Reduced motion uses short fades instead of zoom/bounce and disables confetti. Effects cannot change outcomes or payouts.
 

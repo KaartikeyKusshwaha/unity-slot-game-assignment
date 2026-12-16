@@ -35,7 +35,7 @@ namespace SlotGame
         }
         private bool celebrating;
         private bool collecting;
-        private Color gold = new Color(1, .8f, .3f);
+        private Color gold = new Color(1, .68f, .84f);
 
         private void Update()
         {
@@ -52,12 +52,12 @@ namespace SlotGame
             for (int i = 0; i < lights.Length; i++)
             {
                 float value = ReducedMotion ? .8f : .6f + .4f * Mathf.Sin(clock * 2.5f + i * .55f);
-                lights[i].color = Color.Lerp(new Color(.35f, .16f, .04f), gold, value);
+                lights[i].color = Color.Lerp(new Color(.17f, .06f, .24f), gold, value);
             }
             for (int i = 0; i < sideLights.Length; i++)
             {
                 float alpha = Rolling && !ReducedMotion ? .08f + .06f * Mathf.Sin(clock * 4 + i * 2) : 0;
-                sideLights[i].color = new Color(1f, .68f, .28f, alpha);
+                sideLights[i].color = new Color(1f, .40f, .70f, alpha);
             }
             if (celebrating && !collecting && !ReducedMotion)
                 for (int i = 0; i < particles.Length; i++)
@@ -135,7 +135,7 @@ namespace SlotGame
             for (int i = 0; i < particles.Length; i++)
             {
                 particles[i].localScale = Vector3.one;
-                particles[i].GetComponent<Image>().color = i % 3 == 0 ? gold : (i % 3 == 1 ? new Color(.85f, .52f, .24f) : new Color(1, .93f, .71f));
+                particles[i].GetComponent<Image>().color = i % 3 == 0 ? gold : (i % 3 == 1 ? new Color(.90f, .18f, .32f) : new Color(.65f, .42f, 1));
             }
         }
     }

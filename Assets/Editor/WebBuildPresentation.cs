@@ -13,12 +13,12 @@ public static class WebBuildPresentation
         html = html.Replace("</body>", "<script src=\"responsive.js\"></script></body>");
         File.WriteAllText(root + "index.html", html);
         File.WriteAllText(root + "responsive.css", @"
-html, body { margin: 0; width: 100%; height: 100%; background: #13171a; overflow: hidden; }
+html, body { margin: 0; width: 100%; height: 100%; background: #120b21; overflow: hidden; }
 #unity-container, #unity-container.unity-desktop, #unity-container.unity-mobile { position: fixed; inset: 0; width: 100%; height: 100%; transform: none; }
 #unity-fullscreen-container { width: 100% !important; height: 100% !important; }
 #unity-canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
 #unity-footer { display: none; }
-#unity-canvas:focus-visible { outline: 2px solid #d1a866; outline-offset: -2px; }
+#unity-canvas:focus-visible { outline: 2px solid #e894bd; outline-offset: -2px; }
 #unity-loading-bar { max-width: 80vw; }
 ");
         File.WriteAllText(root + "responsive.js", @"

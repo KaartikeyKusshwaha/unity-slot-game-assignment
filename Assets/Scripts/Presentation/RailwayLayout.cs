@@ -80,7 +80,7 @@ namespace SlotGame
             game.view.standingPosition = new Vector2(portrait ? -45 : 0, portrait ? -40 : -27.5f);
             game.view.standingScale = portrait ? 1.10f : Mathf.Min(.84f, (height - 275) / 624);
             game.view.closeScale = portrait ? 1.18f : 1.30f;
-            Move(canvas.transform, "Shadow", game.view.standingPosition.x, game.view.standingPosition.y - 312 * game.view.standingScale - 10, 550 * game.view.standingScale, 22);
+            Move(hud, "Shadow", game.view.standingPosition.x, game.view.standingPosition.y - 312 * game.view.standingScale - 10, 550 * game.view.standingScale, 22);
             if (!Application.isPlaying || game.State == GameState.Ready || game.State == GameState.Menu)
             {
                 game.view.cabinet.anchoredPosition = game.view.standingPosition;

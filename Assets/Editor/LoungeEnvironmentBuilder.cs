@@ -22,7 +22,7 @@ public static partial class ProjectBuilder
         if (emissive)
         {
             material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", color * 1.3f);
+            material.SetColor("_EmissionColor", color * 2.3f);
         }
         EditorUtility.SetDirty(material);
         return material;
@@ -47,28 +47,30 @@ public static partial class ProjectBuilder
         camera.transform.position = new Vector3(0, 1.5f, -9.5f);
         camera.transform.rotation = Quaternion.Euler(8, 0, 0);
         camera.farClipPlane = 45;
-        camera.backgroundColor = new Color(.035f, .045f, .065f);
+        camera.backgroundColor = new Color(.045f, .018f, .08f);
         QualitySettings.antiAliasing = 4;
-        QualitySettings.pixelLightCount = 4;
+        QualitySettings.pixelLightCount = 6;
         QualitySettings.shadows = ShadowQuality.All;
         QualitySettings.shadowDistance = 35;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(.30f, .29f, .33f);
-        RenderSettings.ambientEquatorColor = new Color(.16f, .14f, .15f);
-        RenderSettings.ambientGroundColor = new Color(.08f, .055f, .04f);
+        RenderSettings.ambientSkyColor = new Color(.36f, .23f, .46f);
+        RenderSettings.ambientEquatorColor = new Color(.17f, .085f, .26f);
+        RenderSettings.ambientGroundColor = new Color(.055f, .025f, .085f);
         var room = new GameObject("The Midnight Express lounge").transform;
-        var timber = LoungeMaterial("Polished mahogany", new Color(.14f, .055f, .047f), .15f, .65f);
-        var inset = LoungeMaterial("Burgundy panelling", new Color(.23f, .075f, .08f), .05f, .35f);
-        var goldMetal = LoungeMaterial("Brushed brass", new Color(.76f, .52f, .20f), .72f, .60f);
-        var wall = LoungeMaterial("Warm ivory wall", new Color(.61f, .52f, .39f), 0, .22f);
-        var floor = LoungeMaterial("Dark oak floor", new Color(.11f, .065f, .045f), .15f, .70f);
-        var glass = LoungeMaterial("Midnight window", new Color(.015f, .065f, .13f), .35f, .85f);
-        var velvet = LoungeMaterial("Oxblood upholstery", new Color(.31f, .035f, .065f), 0, .25f);
-        var curtain = LoungeMaterial("Curtain satin", new Color(.24f, .09f, .12f), .15f, .45f);
-        var lamp = LoungeMaterial("Opal lamp glass", new Color(1, .78f, .40f), .05f, .4f, true);
-        var night = LoungeMaterial("Distant night lights", new Color(.30f, .53f, .76f), 0, .5f, true);
-        var clockFace = LoungeMaterial("Ivory clock face", new Color(.88f, .82f, .65f), 0, .30f);
-        var clockInk = LoungeMaterial("Clock hands", new Color(.025f, .03f, .04f), .1f, .45f);
+        var timber = LoungeMaterial("Polished mahogany", new Color(.12f, .045f, .20f), .15f, .65f);
+        var inset = LoungeMaterial("Burgundy panelling", new Color(.26f, .065f, .23f), .05f, .35f);
+        var goldMetal = LoungeMaterial("Brushed brass", new Color(.78f, .44f, .66f), .72f, .60f);
+        var wall = LoungeMaterial("Warm ivory wall", new Color(.32f, .16f, .40f), 0, .22f);
+        var floor = LoungeMaterial("Dark oak floor", new Color(.075f, .028f, .12f), .15f, .70f);
+        var glass = LoungeMaterial("Midnight window", new Color(.025f, .015f, .075f), .35f, .85f);
+        var velvet = LoungeMaterial("Oxblood upholstery", new Color(.48f, .035f, .16f), 0, .25f);
+        var curtain = LoungeMaterial("Curtain satin", new Color(.26f, .075f, .31f), .15f, .45f);
+        var lamp = LoungeMaterial("Opal lamp glass", new Color(1, .63f, .81f), .05f, .4f, true);
+        var night = LoungeMaterial("Distant night lights", new Color(.55f, .32f, .85f), 0, .5f, true);
+        var pinkNeon = LoungeMaterial("Rose accent lighting", new Color(1, .18f, .49f), 0, .6f, true);
+        var violetNeon = LoungeMaterial("Violet accent lighting", new Color(.58f, .22f, 1), 0, .6f, true);
+        var clockFace = LoungeMaterial("Ivory clock face", new Color(.91f, .80f, .88f), 0, .30f);
+        var clockInk = LoungeMaterial("Clock hands", new Color(.04f, .018f, .07f), .1f, .45f);
         LoungePart("Floor", room, PrimitiveType.Cube, new Vector3(0, -3.05f, 3), new Vector3(26, .3f, 25), floor);
         LoungePart("Back wall", room, PrimitiveType.Cube, new Vector3(0, 1.5f, 6.3f), new Vector3(25, 9, .3f), wall);
         LoungePart("Lower timber wall", room, PrimitiveType.Cube, new Vector3(0, -1.45f, 6.02f), new Vector3(25, 3, .24f), timber);
@@ -85,6 +87,17 @@ public static partial class ProjectBuilder
         for (int side = -1; side <= 1; side += 2)
         {
             float x = side * 5.2f;
+            LoungePart("Rose light above seating", room, PrimitiveType.Cube, new Vector3(x, -.65f, 5.65f), new Vector3(3.55f, .045f, .06f), pinkNeon);
+            LoungePart("Violet window rim", room, PrimitiveType.Cube, new Vector3(x + side * 2.5f, 2.1f, 5.3f), new Vector3(.045f, 4.5f, .06f), violetNeon);
+            var wash = new GameObject("Rose seating light").AddComponent<Light>();
+            wash.transform.SetParent(room, false);
+            wash.transform.localPosition = new Vector3(x, .35f, 3.9f);
+            wash.transform.localRotation = Quaternion.Euler(52, 0, 0);
+            wash.type = LightType.Spot;
+            wash.color = new Color(1, .18f, .44f);
+            wash.intensity = 3.5f;
+            wash.range = 7;
+            wash.spotAngle = 105;
             LoungePart("Recessed window", room, PrimitiveType.Cube, new Vector3(x, 2.1f, 5.96f), new Vector3(3.4f, 4.4f, .40f), timber);
             LoungePart("Night glass", room, PrimitiveType.Cube, new Vector3(x, 2.1f, 5.70f), new Vector3(3.12f, 4.10f, .06f), glass);
             for (int rail = -1; rail <= 1; rail++)
@@ -121,9 +134,9 @@ public static partial class ProjectBuilder
             glow.transform.SetParent(room, false);
             glow.transform.position = new Vector3(x, 3.25f, 2.6f);
             glow.type = LightType.Point;
-            glow.color = new Color(1, .73f, .43f);
+            glow.color = new Color(1, .48f, .72f);
             glow.range = 9;
-            glow.intensity = 2.2f;
+            glow.intensity = 2.7f;
         }
         var key = new GameObject("Lounge key light").AddComponent<Light>();
         key.transform.SetParent(room, false);
@@ -132,8 +145,8 @@ public static partial class ProjectBuilder
         key.type = LightType.Spot;
         key.spotAngle = 100;
         key.range = 25;
-        key.intensity = 3.2f;
-        key.color = new Color(1, .83f, .60f);
+        key.intensity = 4.2f;
+        key.color = new Color(.86f, .72f, 1);
         key.shadows = LightShadows.Soft;
         // The clock belongs to the right wall, outside the cabinet and HUD reading area.
         var clock = new GameObject("Wall clock").transform;

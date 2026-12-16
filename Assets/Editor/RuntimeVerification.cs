@@ -166,7 +166,9 @@ public static class RuntimeVerification
                 input.position = new Vector2(200, 50);
                 lever.OnBeginDrag(input);
                 lever.OnDrag(input);
+                Quaternion releasedPose = game.view.lever.localRotation;
                 lever.OnEndDrag(input);
+                Assert(Quaternion.Angle(releasedPose, game.view.lever.localRotation) < 1, "Drag continues into the pull without snapping upright");
                 lever.OnEndDrag(input);
                 Assert(game.Session.Data.credits == 450 && game.Session.Data.challengeSpins == 2, "Full drag charges one spin");
                 stage = 12;

@@ -1,13 +1,12 @@
 
 (function () {
   function fitGame() {
-    if (document.fullscreenElement) return;
-    const width = Math.max(1, Math.min(1280, window.innerWidth, (window.innerHeight - 38) * 1.6));
-    const container = document.getElementById('unity-container');
-    const surface = document.getElementById('unity-fullscreen-container');
-    container.className = 'unity-desktop';
-    surface.style.width = width + 'px';
-    surface.style.height = width / 1.6 + 'px';
+    const canvas = document.getElementById('unity-canvas');
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    canvas.width = Math.round(window.innerWidth * ratio);
+    canvas.height = Math.round(window.innerHeight * ratio);
   }
   window.addEventListener('resize', fitGame);
   document.addEventListener('fullscreenchange', fitGame);
