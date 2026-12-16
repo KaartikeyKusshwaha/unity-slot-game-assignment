@@ -15,3 +15,9 @@ Verified on 16 December 2026 using Unity 6000.6.7f1 and Microsoft Edge on Window
 The bundled effects are validated as runtime events; speaker loudness and subjective mixing still depend on the browser and local device. Reel motion uses coroutines in `ReelView` rather than AnimationClip assets. Saves are local to the browser and origin.
 
 Unity's batch editor logged an internal SearchDatabase indexing exception during scene verification; gameplay verification and the WebGL build still completed successfully. No corresponding game exception was observed in the final Edge run.
+
+## Lever visibility follow-up
+
+The open browser had Reduced Motion enabled, which intentionally suppresses the lever animation. It was changed to OFF and persisted across a refresh. The round sequence now waits for a 0.38-second pull, 0.14-second hold and 0.45-second return before zooming. The Play Mode regression check verifies the full pulled pose and upright return before the ZoomingIn state. Full runtime verification and the rebuilt WebGL export passed.
+
+In Edge, a lever tap and a Space press each deducted one 10-credit stake and completed normally. A screenshot during the Space-triggered round visibly showed the attached lever swung down while the cabinet remained in its standing view. The final refreshed run produced no new warning/error console entries. The export now versions loader/runtime/data URLs using build fingerprints to prevent mixing cached files from different exports; an intermediate load during the rebuild had encountered that mismatch.

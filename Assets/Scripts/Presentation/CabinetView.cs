@@ -8,7 +8,7 @@ namespace SlotGame
     public class CabinetView : MonoBehaviour
     {
         private const float LeverPullAngle = -135f;
-        private const float LeverHoldSeconds = .07f;
+        private const float LeverHoldSeconds = .14f;
         private const float PunchDuration = .1f;
         private const float PunchStrength = .018f;
 
@@ -57,11 +57,11 @@ namespace SlotGame
             cabinet.localScale = Vector3.one * scale;
         }
 
-        public void Pull(bool reduced)
+        public IEnumerator Pull(bool reduced)
         {
-            StartCoroutine(PullRoutine(reduced));
             if (!reduced)
                 StartCoroutine(Punch());
+            yield return PullRoutine(reduced);
         }
         private IEnumerator PullRoutine(bool reduced)
         {

@@ -20,6 +20,7 @@ Open http://localhost:8080 in a desktop browser. Do not open index.html directly
 - **FIVE-SPIN JOURNEY** starts a separate challenge with **500 simulated credits**, a fixed **25-credit stake**, and exactly **five spins**. The menu offers Resume while it is unfinished and View Journey Results after completion.
 - A journey results ticket shows the final credits, biggest win and winning-spin count. **PLAY AGAIN** asks before restarting. Normal-play credits are separate.
 - The cabinet moves closer to show the live reels. Symbols stop left to right, each with its own settling animation and musical pop.
+- The handle completes its pull and return before the zoom starts. If it stays still, check that **Reduced Motion** is **OFF** in Settings; that option intentionally suppresses the swing.
 - Three identical central symbols show a **WINNING TICKET**, the three matching symbols, and a payout count-up. **COLLECT REWARD** transfers the win to the balance, animates coins, then returns to the cabinet.
 - A non-matching result displays **NO MATCH** and returns automatically after a short pause.
 - The top bar contains a casino-chip credit icon, the current balance, selected bet, last win and **RESET**. Reset asks for confirmation and is unavailable during an unresolved round.

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlotGame.PresentationConfig
   entrySeconds: 0.3
   zoomSeconds: 0.7
-  pullSeconds: 0.22
-  leverReturnSeconds: 0.35
+  pullSeconds: 0.38
+  leverReturnSeconds: 0.45
   firstStopSeconds: 2.2
   stopGapSeconds: 0.45
   lossPauseSeconds: 1.2

@@ -46,7 +46,7 @@ public static class RuntimeVerification
             game = UnityEngine.Object.FindAnyObjectByType<SlotController>();
             if (game == null || game.Session == null)
                 return;
-            if (stage == 3 && game.State == GameState.ZoomingIn && !leverPoseCaptured
+            if (stage == 2 && game.State == GameState.Pulling && !leverPoseCaptured
                 && Mathf.Abs(Mathf.DeltaAngle(0, game.view.lever.localEulerAngles.z)) >= 134)
             {
                 Assert(game.view.leverTip.gameObject.activeInHierarchy, "The single knob remains visible during the pull");
@@ -76,6 +76,8 @@ public static class RuntimeVerification
             }
             else if (stage == 2 && game.State == GameState.ZoomingIn)
             {
+                Assert(leverPoseCaptured, "The full pull is visible before zoom starts");
+                Assert(Quaternion.Angle(Quaternion.identity, game.view.lever.localRotation) < 1, "The handle returns before zoom starts");
                 Assert(game.view.leverTip.transform.parent == game.view.lever, "Knob stays attached to the rotating lever");
                 Assert(game.view.lever.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length == 2, "Single knob and shaft without a hinge overlay");
                 ProjectBuilder.Capture("lever-zoom");

@@ -1,4 +1,6 @@
 using System.IO;
+using System;
+using System.Security.Cryptography;
 
 public static class WebBuildPresentation
 {
@@ -6,6 +8,10 @@ public static class WebBuildPresentation
     {
         const string root = "Build/WebGL/";
         string html = File.ReadAllText(root + "index.html");
+        // Keep a rebuilt data file from loading alongside a cached, incompatible runtime.
+        string buildVersion = Fingerprint(root + "Build/WebGL.wasm") + Fingerprint(root + "Build/WebGL.data");
+        foreach (string file in new[] { "WebGL.loader.js", "WebGL.framework.js", "WebGL.wasm", "WebGL.data" })
+            html = html.Replace("/" + file + "\"", "/" + file + "?v=" + buildVersion + "\"");
         html = html.Replace("// config.autoSyncPersistentDataPath = true;", "config.autoSyncPersistentDataPath = true;");
         html = html.Replace("</head>", "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><meta name=\"description\" content=\"The Midnight Express - a vintage railway lounge slot game with a five-spin journey.\"><link rel=\"stylesheet\" href=\"responsive.css\"></head>");
         html = html.Replace("var config = {", "var config = { devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),");
@@ -36,5 +42,12 @@ html, body { margin: 0; width: 100%; height: 100%; background: #120b21; overflow
   fitGame();
 })();
 ");
+    }
+
+    static string Fingerprint(string path)
+    {
+        using (var stream = File.OpenRead(path))
+        using (var hash = SHA256.Create())
+            return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").Substring(0, 12).ToLowerInvariant();
     }
 }

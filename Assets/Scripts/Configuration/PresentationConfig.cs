@@ -10,8 +10,8 @@ namespace SlotGame
         public float zoomSeconds = .7f;
 
         [Header("Lever animation")]
-        public float pullSeconds = .22f;
-        public float leverReturnSeconds = .35f;
+        public float pullSeconds = .38f;
+        public float leverReturnSeconds = .45f;
 
         [Header("Reel timing")]
         public float firstStopSeconds = 2.2f;

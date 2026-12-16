@@ -211,12 +211,12 @@ namespace SlotGame
                 reel.glow.color = Color.clear;
             SetState(GameState.Pulling);
             audioPlayer.Play(audioPlayer.lever, .8f);
-            view.Pull(session.Data.reducedMotion);
             StartCoroutine(Round());
         }
         private IEnumerator Round()
         {
-            yield return new WaitForSeconds(.12f);
+            // Finish the visible handle swing before camera framing can move it off-screen.
+            yield return view.Pull(session.Data.reducedMotion);
             SetState(GameState.ZoomingIn);
             yield return view.SetClose(true, session.Data.reducedMotion);
             SetState(GameState.Spinning);
