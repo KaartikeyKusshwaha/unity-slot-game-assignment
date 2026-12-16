@@ -6,6 +6,8 @@ A playable Unity slot-machine internship assignment set in a vintage railway lou
 
 ## Play the included WebGL build
 
+**[Play the public WebGL game](https://midnight-express-slot.vercel.app/)** — no installation or login required.
+
 Clone the repository. From its root, serve the build over HTTP:
 
 ```sh
